@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-29
+
 ### Added
 - **Connect an AI assistant** (Settings → Browser): SwiftDL is an MCP server,
   so Claude and other assistants can add downloads ("download this video as
