@@ -6,6 +6,12 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Edit the categories** (#30): Settings → General → Categories sets each
+  category's folder (a name inside the download folder, a full path anywhere,
+  or empty for the download folder itself) and its file types. Typing a file
+  type into one category takes it out of the others.
+
 ## [0.5.2] - 2026-11-29
 
 ### Fixed

@@ -4,7 +4,8 @@
 import "./styles.css";
 import { invoke, listen, currentWindow, $ } from "./api";
 import type { Item, Settings, IntegrationStatus, BrowserStatus, Incoming, ProbeInfo, Header, Status, Commands, UpdateInfo } from "./api";
-import { icon, CATS, catOf, parts, bytes, speed, dur, when, esc, host, segBar } from "./util";
+import { icon, CATS, catOf, parts, bytes, speed, dur, when, esc, host, segBar, defaultCategories, isAbsolute } from "./util";
+import type { Category } from "./util";
 
 const appWindow = currentWindow();
 const target = (e: Event) => e.target as HTMLElement;
@@ -875,11 +876,11 @@ type Found = { url: string; name: string };
 const grab = { all: [] as Found[], picked: new Set<string>(), cat: "File", q: "" };
 const looksLikeFile = (n: string) => /\.[a-z0-9]{2,5}$/i.test(n) && !/\.(html?|php|aspx?|jsp|js|css|json|xml|map)$/i.test(n);
 function grabVisible(): Found[] {
-  return grab.all.filter((f) => (grab.cat === "File" ? looksLikeFile(f.name) : grab.cat === "All" ? true : looksLikeFile(f.name) && catOf(f.name) === grab.cat));
+  return grab.all.filter((f) => (grab.cat === "File" ? looksLikeFile(f.name) : grab.cat === "All" ? true : looksLikeFile(f.name) && catOf(f.name, state.settings?.categories) === grab.cat));
 }
 function renderGrab() {
   const list = grabVisible();
-  const cats = ["File", ...Object.keys(CATS).filter((c) => c !== "Other" && grab.all.some((f) => looksLikeFile(f.name) && catOf(f.name) === c)), "All"];
+  const cats = ["File", ...Object.keys(CATS).filter((c) => c !== "Other" && grab.all.some((f) => looksLikeFile(f.name) && catOf(f.name, state.settings?.categories) === c)), "All"];
   $("grab-chips").innerHTML = cats.map((c) => `<button type="button" class="chip${c === grab.cat ? " on" : ""}" data-c="${c}"><span>${c === "File" ? "All files" : c === "All" ? "Every link" : c}</span></button>`).join("");
   $("grab-list").innerHTML = list.map((f) => `<label class="grab-row"><input type="checkbox" data-u="${esc(f.url)}"${grab.picked.has(f.url) ? " checked" : ""}><span class="gn" title="${esc(f.url)}">${esc(f.name || f.url)}</span><span class="gh">${esc(host(f.url))}</span></label>`).join("") || `<p class="muted" style="padding:10px 12px">Nothing here.</p>`;
   const n = grab.picked.size;
@@ -1032,6 +1033,9 @@ function openSettings(tab = "general") {
   renderStartAt();
   setDir = s.downloadDir; $("set-dir").textContent = setDir;
   $("set-sort").checked = s.sortIntoCategories;
+  setCats = structuredClone(s.categories?.length ? s.categories : defaultCategories());
+  $("set-cats-panel").hidden = true;
+  renderCats();
   $("set-ask").checked = s.askBeforeDownload;
   $("set-notify").checked = s.notifyOnComplete;
   $("set-clip").checked = s.watchClipboard;
@@ -1082,15 +1086,70 @@ document.querySelectorAll<HTMLElement>(".stepper").forEach((st) => st.addEventLi
   const input = $(st.dataset.for!);
   input.value = String(Math.min(+input.max, Math.max(+input.min, (+input.value || 0) + Number(b.dataset.d))));
 }));
+// ---------- Settings → Categories (#30) ----------
+// Each category's folder (a name inside the download folder, or a full path)
+// and file types. An extension belongs to one category, so typing it into one
+// takes it out of the others.
+let setCats: Category[] = [];
+const parseExts = (v: string) => [...new Set(v.split(/[\s,;]+/).map((e) => e.trim().replace(/^\*?\./, "").toLowerCase()).filter(Boolean))];
+function catsSummary() {
+  const changed = JSON.stringify(setCats) !== JSON.stringify(defaultCategories());
+  $("set-cats-sum").textContent = changed ? "Your own folders and file types" : "Folders and file types for each category";
+}
+function renderCats() {
+  $("set-cats").innerHTML = setCats.map((c, i) => `<div class="cat-row">
+    <span class="cat-name"><i style="background:${(CATS[c.name] || CATS.Other).color}"></i>${esc(c.name)}</span>
+    <span class="cat-folder"><input class="txt" data-i="${i}" data-f="folder" value="${esc(c.folder)}" placeholder="Download folder" spellcheck="false" autocomplete="off" title="${esc(c.folder)}"><button type="button" class="sq-btn" data-pick="${i}" title="Choose a folder">${icon("folder")}</button></span>
+    <input class="txt" data-i="${i}" data-f="ext" value="${esc(c.extensions.join(", "))}" placeholder="None" spellcheck="false" autocomplete="off">
+  </div>`).join("");
+  catsSummary();
+}
+$("set-cats-edit").onclick = () => { const p = $("set-cats-panel"); p.hidden = !p.hidden; $("set-cats-edit").textContent = p.hidden ? "Edit…" : "Done"; };
+$("set-cats-reset").onclick = () => { setCats = defaultCategories(); renderCats(); };
+$("set-cats").addEventListener("input", (e) => {
+  const t = target(e) as HTMLInputElement;
+  const c = setCats[Number(t.dataset.i)];
+  if (!c) return;
+  if (t.dataset.f === "folder") { c.folder = t.value; t.title = t.value; }
+  else c.extensions = parseExts(t.value);
+  catsSummary();
+});
+// Leaving a file-types box: take its extensions out of the other categories.
+$("set-cats").addEventListener("change", (e) => {
+  const t = target(e) as HTMLInputElement;
+  if (t.dataset.f !== "ext") return;
+  const c = setCats[Number(t.dataset.i)];
+  const moved: string[] = [];
+  for (const o of setCats) {
+    if (o === c) continue;
+    const keep = o.extensions.filter((x) => !c.extensions.includes(x));
+    if (keep.length !== o.extensions.length) { moved.push(`.${o.extensions.filter((x) => !keep.includes(x)).join(", .")} from ${o.name}`); o.extensions = keep; }
+  }
+  renderCats();
+  if (moved.length) toast(`Moved ${moved.join("; ")} to ${c.name}`, "ok");
+});
+$("set-cats").addEventListener("click", async (e) => {
+  const b = target(e).closest<HTMLElement>("[data-pick]");
+  if (!b) return;
+  const c = setCats[Number(b.dataset.pick)];
+  const d = await call("pick_folder", { start: isAbsolute(c.folder) ? c.folder : setDir || null });
+  if (d) { c.folder = d; renderCats(); }
+});
 $("set-browse").onclick = async () => { const d = await call("pick_folder", { start: setDir || null }); if (d) { setDir = d; $("set-dir").textContent = d; } };
 $("set-cancel").onclick = () => { restoreTheme(); $("dlg-settings").close(); };
-async function saveSettings(s: Settings) { await call("set_settings", { settings: s }); state.settings = s; render(); }
+async function saveSettings(s: Settings) {
+  await call("set_settings", { settings: s });
+  // The backend tidies some values (categories), so keep its copy.
+  try { state.settings = (await invoke("get_state")).settings; } catch { state.settings = s; }
+  render();
+}
 $("form-settings").addEventListener("submit", async (e) => {
   e.preventDefault();
   const clamp = (v: string, lo: number, hi: number, d: number) => Math.min(hi, Math.max(lo, Number.parseInt(v, 10) || d));
   await saveSettings({
     downloadDir: setDir || settings().downloadDir,
     sortIntoCategories: $("set-sort").checked,
+    categories: setCats,
     connections: clamp($("set-conns").value, 1, 32, 8),
     maxConcurrent: clamp($("set-concurrent").value, 1, 10, 3),
     speedLimitKib: setLimitKib,

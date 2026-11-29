@@ -193,6 +193,7 @@ impl DownloadManager {
     pub fn new(app: AppHandle, data_dir: PathBuf, default_download_dir: PathBuf) -> Result<Arc<Self>> {
         std::fs::create_dir_all(&data_dir)?;
         let mut settings: Settings = load_json(&data_dir.join("settings.json")).unwrap_or_default();
+        settings.tidy_categories();
         if settings.download_dir.as_os_str().is_empty() {
             settings.download_dir = default_download_dir;
         }
@@ -249,12 +250,12 @@ impl DownloadManager {
 
     /// Where a file of this category goes by default.
     pub fn default_dir(&self, category: &str) -> PathBuf {
-        let s = self.settings();
-        if s.sort_into_categories && category != "Other" {
-            s.download_dir.join(category)
-        } else {
-            s.download_dir
-        }
+        self.settings().category_dir(category)
+    }
+
+    /// The category of a file name, by the extensions set in Settings.
+    pub fn category(&self, filename: &str) -> String {
+        self.settings().category_of(filename)
     }
 
     pub fn add(self: &Arc<Self>, req: AddRequest) -> u64 {
@@ -268,7 +269,7 @@ impl DownloadManager {
                 id,
                 url: req.url,
                 filename: path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or(filename.clone()),
-                category: category_for(&filename).to_string(),
+                category: self.category(&filename),
                 path,
                 size: req.size,
                 downloaded: 0,
@@ -367,7 +368,8 @@ impl DownloadManager {
         }
     }
 
-    pub fn set_settings(self: &Arc<Self>, settings: Settings) {
+    pub fn set_settings(self: &Arc<Self>, mut settings: Settings) {
+        settings.tidy_categories();
         crate::media::set_proxy(&settings.proxy);
         crate::media::set_bind(&settings.bind_address);
         self.apply_limit(settings.speed_limit_kib);
@@ -401,7 +403,7 @@ impl DownloadManager {
     pub async fn add_metalink(self: &Arc<Self>, url: &str) -> Result<(String, usize), String> {
         let text = self.client.get(url).send().await.map_err(|e| e.to_string())?.error_for_status().map_err(|e| e.to_string())?.text().await.map_err(|e| e.to_string())?;
         let m = crate::metalink::parse(&text).map_err(|e| format!("{e:#}"))?;
-        let dir = self.default_dir(category_for(&m.name));
+        let dir = self.default_dir(&self.category(&m.name));
         let n = m.urls.len();
         self.add(AddRequest {
             url: m.urls[0].clone(),
@@ -491,7 +493,7 @@ impl DownloadManager {
             let headers = inc.headers();
             let probed = swiftdl_engine::probe(&this.client, &inc.url, &to_header_map(&headers)).await.ok().map(|r| r.filename);
             let filename = inc.suggested_name().or(probed).unwrap_or_else(|| "download.bin".into());
-            let dir = this.default_dir(category_for(&filename));
+            let dir = this.default_dir(&this.category(&filename));
             this.add(AddRequest { url: inc.url, filename, dir, headers, start: true, window: None, format: None, size: None, torrent_files: None, checksum: None, mirrors: vec![] });
         });
     }
@@ -1078,21 +1080,6 @@ pub fn to_header_map(headers: &[(String, String)]) -> HeaderMap {
         }
     }
     map
-}
-
-pub fn category_for(filename: &str) -> &'static str {
-    let ext = Path::new(filename).extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
-    match ext.as_str() {
-        "zip" | "rar" | "7z" | "tar" | "gz" | "tgz" | "xz" | "bz2" | "zst" | "iso" | "img" => "Compressed",
-        "pdf" | "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx" | "odt" | "txt" | "rtf" | "epub" | "csv" | "md" => {
-            "Documents"
-        }
-        "mp3" | "wav" | "flac" | "aac" | "ogg" | "m4a" | "opus" | "wma" => "Music",
-        "mp4" | "mkv" | "avi" | "mov" | "webm" | "flv" | "wmv" | "m4v" | "mpg" | "mpeg" | "3gp" | "ts" => "Video",
-        "exe" | "msi" | "dmg" | "pkg" | "deb" | "rpm" | "apk" | "appimage" | "msix" | "bat" | "jar" => "Programs",
-        "jpg" | "jpeg" | "png" | "gif" | "webp" | "svg" | "bmp" | "heic" | "avif" => "Images",
-        _ => "Other",
-    }
 }
 
 fn remove_temp_files(path: &Path) {

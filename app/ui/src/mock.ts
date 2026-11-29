@@ -3,6 +3,7 @@
 // dynamic splitting, so the UI can be developed without building Rust.
 // In the real app this file does nothing.
 import type { Item, Settings, Status, Commands } from "./api";
+import { catOf, catDir, defaultCategories } from "./util";
 
 declare global { interface Window { __video?: unknown } }
 
@@ -17,21 +18,12 @@ declare global { interface Window { __video?: unknown } }
   let nextId = 1;
   let settings: Settings = {
     downloadDir: "C:\\Users\\you\\Downloads", connections: 8, maxConcurrent: 3, speedLimitKib: 0,
-    sortIntoCategories: true, askBeforeDownload: true, notifyOnComplete: true,
+    sortIntoCategories: true, categories: defaultCategories(), askBeforeDownload: true, notifyOnComplete: true,
     offerExtension: true, onboardingDismissed: false, showProgressWindow: true, closeToTray: true, theme: "system", seedUntil: "stop", whenDone: "nothing", startAt: 0, proxy: "", bindAddress: "", watchClipboard: false, runAtStartup: true, extractArchives: false, debridProvider: "realdebrid", debridToken: "", uiScale: 100, videoDefault: "ask", apiEnabled: false, apiPort: 6800, apiSecret: "", apiLan: false,
   };
   if (VIDEO) Object.assign(settings, { downloadDir: "C:\\Users\\Harsh\\Downloads", onboardingDismissed: true });
-  const catFor = (name: string) => {
-    const ext = (name.split(".").pop() || "").toLowerCase();
-    if (["zip", "rar", "7z", "gz", "iso", "xz", "tar"].includes(ext)) return "Compressed";
-    if (["pdf", "doc", "docx", "txt", "epub", "xlsx"].includes(ext)) return "Documents";
-    if (["mp3", "flac", "wav", "m4a", "ogg"].includes(ext)) return "Music";
-    if (["mp4", "mkv", "webm", "mov", "avi"].includes(ext)) return "Video";
-    if (["exe", "msi", "dmg", "deb", "apk"].includes(ext)) return "Programs";
-    if (["jpg", "png", "gif", "webp"].includes(ext)) return "Images";
-    return "Other";
-  };
-  const dirFor = (cat: string) => (settings.sortIntoCategories && cat !== "Other" ? `${settings.downloadDir}\\${cat}` : settings.downloadDir);
+  const catFor = (name: string) => catOf(name, settings.categories);
+  const dirFor = (cat: string) => catDir(settings, cat);
 
   // Each simulated download keeps a list of segments {pos, end} like the engine.
   interface Seg { start: number; pos: number; end: number; rate: number }

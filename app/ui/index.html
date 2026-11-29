@@ -157,6 +157,12 @@
           <div class="set-group">
             <div class="set-row"><div class="sr-text"><b>Download folder</b><span id="set-dir"></span></div><button type="button" class="btn sm" id="set-browse">Change…</button></div>
             <label class="set-row"><div class="sr-text"><b>Sort by file type</b><span>Save videos, music, programs and archives into their own folders</span></div><span class="switch"><input type="checkbox" id="set-sort"><i></i></span></label>
+            <div class="set-row"><div class="sr-text"><b>Categories</b><span id="set-cats-sum">Folders and file types for each category</span></div><button type="button" class="btn sm" id="set-cats-edit">Edit…</button></div>
+            <div class="set-row col cats-edit" id="set-cats-panel" hidden>
+              <div class="cats-head"><span>Category</span><span>Folder</span><span>File types</span></div>
+              <div id="set-cats"></div>
+              <div class="cats-foot"><span class="muted">A folder name goes inside the download folder; a full path can be anywhere. Empty saves into the download folder.</span><button type="button" class="link-btn" id="set-cats-reset">Restore defaults</button></div>
+            </div>
           </div>
           <div class="set-group">
             <label class="set-row"><div class="sr-text"><b>Confirm browser downloads</b><span>Show New download before a download from the browser starts</span></div><span class="switch"><input type="checkbox" id="set-ask"><i></i></span></label>

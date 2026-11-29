@@ -5,6 +5,7 @@
 // In a normal browser there is no Tauri; mock.ts installs a stand-in
 // backend on window.__TAURI__ before anything here runs.
 import "./mock";
+import type { Category } from "./util";
 
 export type Status = "queued" | "downloading" | "paused" | "completed" | "error";
 export type Header = [string, string];
@@ -43,6 +44,8 @@ export interface Settings {
   maxConcurrent: number;
   speedLimitKib: number;
   sortIntoCategories: boolean;
+  /** Each category's folder and extensions (Settings, #30). */
+  categories: Category[];
   askBeforeDownload: boolean;
   notifyOnComplete: boolean;
   offerExtension: boolean;

@@ -1,6 +1,6 @@
 //! Functions the UI calls through `invoke(...)`.
 
-use crate::manager::{AddRequest, DownloadManager, Incoming, Item, category_for, to_header_map};
+use crate::manager::{AddRequest, DownloadManager, Incoming, Item, to_header_map};
 use crate::settings::Settings;
 use serde::Serialize;
 use std::path::PathBuf;
@@ -42,17 +42,17 @@ pub async fn probe_url(m: Mgr<'_>, url: String, headers: Vec<(String, String)>) 
     // A link on a debrid host: name and size come from the service.
     let (service, token) = m.debrid();
     if let Some(direct) = crate::debrid::resolve(m.client(), &service, &token, url.trim()).await.map_err(|e| format!("{e:#}"))? {
-        let category = category_for(&direct.filename).to_string();
+        let category = m.category(&direct.filename);
         return Ok(ProbeInfo { dir: m.default_dir(&category), filename: direct.filename, size: direct.size, resumable: true, category });
     }
     if crate::ftp::is_ftp(url.trim()) {
         let u = url.trim().to_string();
         let (filename, size) = tauri::async_runtime::spawn_blocking(move || crate::ftp::probe(&u)).await.map_err(|e| e.to_string())?.map_err(|e| format!("{e:#}"))?;
-        let category = category_for(&filename).to_string();
+        let category = m.category(&filename);
         return Ok(ProbeInfo { dir: m.default_dir(&category), filename, size, resumable: true, category });
     }
     let remote = swiftdl_engine::probe(m.client(), url.trim(), &to_header_map(&headers)).await.map_err(|e| format!("{e:#}"))?;
-    let category = category_for(&remote.filename).to_string();
+    let category = m.category(&remote.filename);
     Ok(ProbeInfo {
         dir: m.default_dir(&category),
         filename: remote.filename,
@@ -64,7 +64,7 @@ pub async fn probe_url(m: Mgr<'_>, url: String, headers: Vec<(String, String)>) 
 
 #[tauri::command]
 pub fn default_dir(m: Mgr, filename: String) -> PathBuf {
-    m.default_dir(category_for(&filename))
+    m.default_dir(&m.category(&filename))
 }
 
 #[tauri::command]

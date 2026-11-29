@@ -47,7 +47,7 @@ impl Backend for Arc<DownloadManager> {
             let last = url.split(['?', '#']).next().unwrap_or("").rsplit('/').find(|p| !p.is_empty()).unwrap_or("download");
             percent_encoding::percent_decode_str(last).decode_utf8_lossy().into_owned()
         });
-        let dir = dir.map(PathBuf::from).unwrap_or_else(|| self.default_dir(crate::manager::category_for(&name)));
+        let dir = dir.map(PathBuf::from).unwrap_or_else(|| self.default_dir(&self.category(&name)));
         Ok(DownloadManager::add(
             self,
             AddRequest {
