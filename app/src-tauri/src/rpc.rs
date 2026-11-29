@@ -310,12 +310,48 @@ fn answer(req: tiny_http::Request, backend: &dyn Backend, secret: &str, lan: boo
     let _ = req.respond(cors(tiny_http::Response::from_data(data).with_header(header("Content-Type", "application/json"))));
 }
 
+/// The API this app is serving, if any. The server can't be stopped, so a
+/// change of port, secret or network access needs a restart.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Running {
+    pub port: u16,
+    pub lan: bool,
+    pub secret: String,
+}
+static RUNNING: std::sync::Mutex<Option<Running>> = std::sync::Mutex::new(None);
+
+pub fn running() -> Option<Running> {
+    RUNNING.lock().unwrap().clone()
+}
+
+/// Starts the API as Settings says, unless it already runs. Logged either way.
+pub fn start(mgr: &Arc<crate::manager::DownloadManager>) {
+    if running().is_some() {
+        return;
+    }
+    let api = mgr.settings();
+    if !api.api_enabled || api.api_secret.is_empty() {
+        return;
+    }
+    // The network only gets in with a long secret.
+    let lan = api.api_lan && api.api_secret.len() >= 12;
+    if api.api_lan && !lan {
+        crate::log::line("local API: network access needs a secret of 12 or more characters; staying on this PC");
+    }
+    let addr = format!("{}:{}", if lan { "0.0.0.0" } else { "127.0.0.1" }, api.api_port);
+    match serve(&addr, Arc::new(mgr.clone()), api.api_secret, lan) {
+        Ok(_) => crate::log::line(&format!("local API listening on {addr}")),
+        Err(e) => crate::log::line(&format!("local API couldn't start on {addr}: {e}")),
+    }
+}
+
 /// Starts the API on `addr` (like "127.0.0.1:6800") and returns the port it
 /// got. `lan` says `addr` is open to the network. It runs on its own thread
 /// for as long as the app does.
 pub fn serve(addr: &str, backend: Arc<dyn Backend>, secret: String, lan: bool) -> Result<u16, String> {
     let server = tiny_http::Server::http(addr).map_err(|e| e.to_string())?;
     let port = server.server_addr().to_ip().map(|a| a.port()).unwrap_or(0);
+    *RUNNING.lock().unwrap() = Some(Running { port, lan, secret: secret.clone() });
     std::thread::spawn(move || {
         for req in server.incoming_requests() {
             answer(req, &*backend, &secret, lan);

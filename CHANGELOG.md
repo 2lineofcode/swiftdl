@@ -7,6 +7,10 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Connect your phone** (Settings → Browser): one button turns on the
+  connection and shows a QR code. Scan it on the same Wi-Fi and the phone
+  opens SwiftDL's remote page already signed in: send links to the PC, and
+  follow, pause and resume downloads.
 - **Video extras** (Settings → General): subtitles in the languages you list,
   embedded in the video; SponsorBlock, to mark sponsor reads as chapters or
   cut them out; and the title, channel, chapters and thumbnail saved into the

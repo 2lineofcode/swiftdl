@@ -164,6 +164,25 @@ pub fn set_zoom(m: Mgr, percent: u32) {
     crate::main_zoom(m.app_handle(), percent);
 }
 
+/// The phone pairing link and QR code, as things stand.
+#[tauri::command]
+pub fn phone_link(m: Mgr) -> crate::phone::PhoneLink {
+    crate::phone::status(&m)
+}
+
+/// Restarts SwiftDL (settings the running API can't change on the fly).
+#[tauri::command]
+pub fn restart_app(m: Mgr) {
+    m.save();
+    m.app_handle().restart();
+}
+
+/// Sets up what a phone needs and returns its link.
+#[tauri::command]
+pub fn connect_phone(m: Mgr) -> crate::phone::PhoneLink {
+    crate::phone::connect(&m)
+}
+
 #[tauri::command]
 pub fn open_url(m: Mgr, url: String) -> Result<(), String> {
     m.app_handle().opener().open_url(url, None::<&str>).map_err(|e| e.to_string())

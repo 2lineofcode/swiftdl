@@ -3,7 +3,7 @@
 
 import "./styles.css";
 import { invoke, listen, currentWindow, $ } from "./api";
-import type { Item, Settings, IntegrationStatus, BrowserStatus, Incoming, ProbeInfo, Header, Status, Commands, UpdateInfo } from "./api";
+import type { Item, Settings, IntegrationStatus, BrowserStatus, Incoming, ProbeInfo, Header, Status, Commands, UpdateInfo, PhoneLink } from "./api";
 import { icon, CATS, catOf, parts, bytes, speed, dur, when, esc, host, segBar, defaultCategories, isAbsolute } from "./util";
 import type { Category } from "./util";
 
@@ -1141,6 +1141,41 @@ $("set-cats").addEventListener("click", async (e) => {
   const d = await call("pick_folder", { start: isAbsolute(c.folder) ? c.folder : setDir || null });
   if (d) { c.folder = d; renderCats(); }
 });
+// ---------- Connect your phone ----------
+// A QR code for the web remote, on this PC's network address, with the
+// secret in the link so the phone is signed in at once.
+async function showPhone() {
+  const dlg = $("dlg-phone"), body = $("phone-body");
+  const render = (p: PhoneLink) => {
+    if (p.state === "ready" && p.qr) {
+      body.innerHTML = `<div class="phone-qr">${p.qr}</div>
+        <ol><li>Join the same Wi-Fi as this PC.</li><li>Point your phone's camera at the code and open the link.</li><li>Add it to your home screen to come back in one tap.</li></ol>
+        <div class="phone-url">${esc(p.url || "")}</div>
+        <p class="phone-warn">Anyone who scans this code on your Wi-Fi can control SwiftDL. To stop that, change the secret in Local API below.</p>`;
+    } else if (p.state === "restart") {
+      body.innerHTML = `<p>SwiftDL needs to restart once to open the connection for your phone. Downloads continue after the restart.</p><button type="button" class="btn primary" id="phone-restart">Restart SwiftDL</button>`;
+      $("phone-restart").onclick = () => invoke("restart_app");
+    } else if (p.state === "offline") {
+      body.innerHTML = `<p>This PC doesn't seem to be on a network right now. Connect it to Wi-Fi or a cable, then try again.</p>`;
+    } else {
+      body.innerHTML = `<p>Your phone opens a page from SwiftDL over your Wi-Fi: paste a link there and it downloads on this PC, and you can follow and pause downloads.</p>
+        <p class="phone-warn">This turns on the Local API for your network, with a long random secret. Only do this on a network you trust: the connection isn't encrypted.</p>
+        <button type="button" class="btn primary" id="phone-on">Turn on and show the code</button>`;
+      $("phone-on").onclick = async () => {
+        const p2 = await invoke("connect_phone");
+        const s = (state.settings = (await invoke("get_state")).settings);
+        // Keep the open Settings form in step, or saving it would undo this.
+        $("set-api").checked = s.apiEnabled;
+        $("set-api-lan").checked = s.apiLan;
+        $("set-api-secret").value = s.apiSecret;
+        render(p2);
+      };
+    }
+  };
+  render(await invoke("phone_link"));
+  if (!dlg.open) dlg.showModal();
+}
+$("set-phone").onclick = () => showPhone();
 $("set-browse").onclick = async () => { const d = await call("pick_folder", { start: setDir || null }); if (d) { setDir = d; $("set-dir").textContent = d; } };
 $("set-cancel").onclick = () => { restoreTheme(); $("dlg-settings").close(); };
 async function saveSettings(s: Settings) {
