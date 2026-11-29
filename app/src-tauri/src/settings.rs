@@ -90,6 +90,12 @@ pub struct Settings {
     /// What a video link does: "ask" (the New download window), or start at once
     /// in "high" (best up to 1080p), "best" or "audio" (sound only).
     pub video_default: String,
+    /// Subtitle languages to embed in videos, like "en" or "en, hi". Empty = none.
+    pub video_subtitles: String,
+    /// SponsorBlock for YouTube: "off", "mark" (chapters) or "remove" (cut out).
+    pub video_sponsorblock: String,
+    /// Embed the thumbnail as cover art, the title, channel and chapters.
+    pub video_embed_info: bool,
     /// A local, aria2-compatible API for tools like AriaNg. Needs a restart.
     pub api_enabled: bool,
     pub api_port: u16,
@@ -130,6 +136,9 @@ impl Default for Settings {
             extract_archives: false,
             ui_scale: 100,
             video_default: "ask".into(),
+            video_subtitles: String::new(),
+            video_sponsorblock: "off".into(),
+            video_embed_info: true,
             api_enabled: false,
             api_port: 6800,
             api_secret: String::new(),
@@ -141,6 +150,11 @@ impl Default for Settings {
 }
 
 impl Settings {
+    /// What to add to finished videos.
+    pub fn video_extras(&self) -> crate::media::Extras {
+        crate::media::Extras { subtitles: self.video_subtitles.clone(), sponsorblock: self.video_sponsorblock.clone(), embed_info: self.video_embed_info }
+    }
+
     /// The category of a file name, by its extension ("Other" if none fits).
     pub fn category_of(&self, filename: &str) -> String {
         let ext = Path::new(filename).extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();

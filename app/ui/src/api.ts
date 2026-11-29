@@ -75,6 +75,12 @@ export interface Settings {
   uiScale: number;
   /** "ask", "high" (best up to 1080p), "best" or "audio". */
   videoDefault: string;
+  /** Subtitle languages to embed, like "en, hi"; empty = none. */
+  videoSubtitles: string;
+  /** SponsorBlock: "off", "mark" or "remove". */
+  videoSponsorblock: string;
+  /** Embed the title, channel, chapters and thumbnail. */
+  videoEmbedInfo: boolean;
   /** A local aria2-compatible API; applies after a restart. */
   apiEnabled: boolean;
   apiPort: number;

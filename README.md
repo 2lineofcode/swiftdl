@@ -123,6 +123,7 @@ SwiftDL checks the file before downloading: its real name, size, type and whethe
 
 - **YouTube and most video sites,** in any quality from 4K and **HDR** down to audio only.
 - **Whole playlists:** pick the videos you want, as video or audio.
+- **Subtitles, cover and chapters** saved into the video, and **SponsorBlock** to mark or cut out sponsor reads.
 - **Streams (HLS and DASH)** are fetched many pieces at a time, not one by one.
 - **Skip the window** if you like: start straight away at your usual quality.
 

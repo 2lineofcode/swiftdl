@@ -969,7 +969,9 @@ function nextPending() {
 // The whole page is zoomed by the app: CSS zoom made the layout taller than the
 // window, cutting off its bottom when maximized (#29).
 const applyScale = (pct?: number) => { invoke("set_zoom", { percent: pct && pct >= 80 && pct <= 160 ? pct : 100 }).catch(() => {}); };
-let setScale = 100, setDebridProvider = "realdebrid", setVideoDef = "ask";
+let setScale = 100, setDebridProvider = "realdebrid", setVideoDef = "ask", setSponsor = "off";
+function renderSponsor() { $("set-sponsor").querySelectorAll<HTMLElement>("[data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === setSponsor)); }
+$("set-sponsor").addEventListener("click", (e) => { const b = target(e).closest<HTMLElement>("[data-v]"); if (b) { setSponsor = b.dataset.v!; renderSponsor(); } });
 function renderVideoDef() { $("set-videodef").querySelectorAll<HTMLElement>("[data-v]").forEach((b) => b.classList.toggle("on", b.dataset.v === setVideoDef)); }
 $("set-videodef").addEventListener("click", (e) => { const b = target(e).closest<HTMLElement>("[data-v]"); if (b) { setVideoDef = b.dataset.v!; renderVideoDef(); } });
 // The local API needs a secret: make one when it is turned on without one.
@@ -1049,6 +1051,10 @@ function openSettings(tab = "general") {
   setScale = s.uiScale || 100;
   renderScale();
   setVideoDef = s.videoDefault || "ask";
+  $("set-subs").value = s.videoSubtitles || "";
+  setSponsor = s.videoSponsorblock || "off";
+  renderSponsor();
+  $("set-vinfo").checked = s.videoEmbedInfo ?? true;
   renderVideoDef();
   $("set-api").checked = s.apiEnabled;
   $("set-api-port").value = String(s.apiPort || 6800);
@@ -1164,6 +1170,9 @@ $("form-settings").addEventListener("submit", async (e) => {
     debridToken: $("set-debrid").value.trim(),
     uiScale: setScale,
     videoDefault: setVideoDef,
+    videoSubtitles: $("set-subs").value.trim(),
+    videoSponsorblock: setSponsor,
+    videoEmbedInfo: $("set-vinfo").checked,
     apiEnabled: $("set-api").checked && !!$("set-api-secret").value.trim(),
     apiPort: clamp($("set-api-port").value, 1024, 65535, 6800),
     apiSecret: $("set-api-secret").value.trim(),

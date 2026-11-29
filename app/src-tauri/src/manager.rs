@@ -717,7 +717,7 @@ impl DownloadManager {
                         let headers = req.headers.iter()
                             .filter_map(|(k, v)| Some((k.as_str().to_string(), v.to_str().ok()?.to_string())))
                             .collect();
-                        let job = crate::media::Job { url: req.url.clone(), format, dest: req.dest.clone(), headers };
+                        let job = crate::media::Job { url: req.url.clone(), format, dest: req.dest.clone(), headers, extras: this.settings().video_extras() };
                         crate::media::run(&this.client, job, progress, note, cancel).await
                     }
                     Kind::Torrent(files) => {

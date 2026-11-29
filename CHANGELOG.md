@@ -7,6 +7,11 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Video extras** (Settings → General): subtitles in the languages you list,
+  embedded in the video; SponsorBlock, to mark sponsor reads as chapters or
+  cut them out; and the title, channel, chapters and thumbnail saved into the
+  file (on by default). They're added after the video is downloaded, so a
+  problem with one never fails the download.
 - **Expired links continue automatically.** When a paused or failed download's
   link has expired, clicking the download on the website again continues it
   from where it stopped, with the new link and the browser's fresh cookies,
