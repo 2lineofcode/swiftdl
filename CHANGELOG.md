@@ -7,6 +7,11 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Connect an AI assistant** (Settings → Browser): SwiftDL is an MCP server,
+  so Claude and other assistants can add downloads ("download this video as
+  audio") and check, pause and resume them. Settings shows the line to paste
+  into Claude Code and the config for Claude Desktop. Videos added this way
+  start at once at the quality asked for, without a window.
 - **Connect your phone** (Settings → Browser): one button turns on the
   connection and shows a QR code. Scan it on the same Wi-Fi and the phone
   opens SwiftDL's remote page already signed in: send links to the PC, and

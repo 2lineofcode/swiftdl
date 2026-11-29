@@ -147,6 +147,7 @@ SwiftDL checks the file before downloading: its real name, size, type and whethe
 - **Schedule.** Hold the queue until a set time, then quit, sleep or shut down when everything is done.
 - **Select several downloads** and pause, resume or remove them together.
 - **Command palette.** Press <kbd>Ctrl</kbd> <kbd>K</kbd> to find a download or run any action.
+- **Works with AI assistants.** SwiftDL is an MCP server: ask Claude to download a link or check on your downloads.
 - **Connect your phone with a QR code:** send links to your PC and follow downloads from your phone, on the same Wi-Fi.
 - **Remote control.** An aria2-compatible API for tools like AriaNg and scripts, and a web page to follow downloads from your phone. Off by default, and protected by a secret.
 

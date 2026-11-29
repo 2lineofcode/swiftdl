@@ -205,6 +205,10 @@
             <div class="set-row"><div class="sr-text"><b>Debrid API token</b><span>From the service's account page: real-debrid.com/apitoken, alldebrid.com/apikeys or premiumize.me/account.</span></div><input id="set-debrid" class="txt" type="password" placeholder="Not used" spellcheck="false" autocomplete="off"></div>
             <div class="set-row"><div class="sr-text"><b>Network address</b><span>Send downloads out only from this address, such as your VPN's. If it goes away, downloads stop instead of using another route. Restart SwiftDL to apply.</span></div><input id="set-bind" class="txt" placeholder="Any" spellcheck="false" autocomplete="off"></div>
           </div>
+          <h2>AI assistants</h2>
+          <div class="set-group">
+            <div class="set-row"><div class="sr-text"><b>Connect an AI assistant</b><span>Let Claude and other assistants add downloads and check on them, through MCP</span></div><button type="button" class="btn sm" id="set-ai">Set up…</button></div>
+          </div>
           <h2>Your phone</h2>
           <div class="set-group">
             <div class="set-row"><div class="sr-text"><b>Connect your phone</b><span>Send links to this PC and follow downloads from your phone, on the same Wi-Fi</span></div><button type="button" class="btn sm" id="set-phone">Show code…</button></div>
@@ -280,6 +284,14 @@
         <button value="cancel" class="btn">Cancel</button>
         <button value="ok" class="btn danger" id="del-ok">Remove</button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-ai" class="modal confirm phone ai">
+    <form method="dialog">
+      <h3>Connect an AI assistant</h3>
+      <div id="ai-body"></div>
+      <div class="confirm-foot"><button value="cancel" class="btn">Done</button></div>
     </form>
   </dialog>
 

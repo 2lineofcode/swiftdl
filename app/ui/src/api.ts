@@ -104,6 +104,8 @@ export interface AppState { items: Item[]; settings: Settings; pending: Incoming
 export interface UpdateInfo { version: string; page: string; asset: string | null }
 /** Phone pairing: "ready" with a link and QR code, or why not. */
 export interface PhoneLink { state: "ready" | "restart" | "offline" | "off"; url: string | null; qr: string | null }
+/** The AI assistant (MCP) connection, and the program assistants start. */
+export interface AiSetup { state: "ready" | "restart" | "off"; exe: string }
 export interface ProbeInfo { filename: string; size: number | null; resumable: boolean; category: string; dir: string }
 export interface BrowserStatus { id: string; name: string; installed: boolean; autoOffer: boolean; lastSeen?: number | null }
 export interface IntegrationStatus { browsers: BrowserStatus[]; lastSeen: number | null; storeUrl: string; storeAvailable: boolean }
@@ -150,6 +152,7 @@ export interface Commands {
   phone_link: [void, PhoneLink];
   connect_phone: [void, PhoneLink];
   restart_app: [void, void];
+  ai_setup: [{ enable: boolean }, AiSetup];
   open_url: [{ url: string }, void];
   extension_dir: [void, string | null];
   open_extension_folder: [void, void];

@@ -170,6 +170,12 @@ pub fn phone_link(m: Mgr) -> crate::phone::PhoneLink {
     crate::phone::status(&m)
 }
 
+/// The AI assistant (MCP) connection; `enable` turns it on.
+#[tauri::command]
+pub fn ai_setup(m: Mgr, enable: bool) -> crate::mcp::Setup {
+    crate::mcp::setup(&m, enable)
+}
+
 /// Restarts SwiftDL (settings the running API can't change on the fly).
 #[tauri::command]
 pub fn restart_app(m: Mgr) {

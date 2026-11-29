@@ -78,7 +78,7 @@ pub fn connect(m: &Arc<DownloadManager>) -> PhoneLink {
     status(m)
 }
 
-fn random_secret() -> String {
+pub fn random_secret() -> String {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).expect("no random numbers from the system");
     bytes.iter().map(|b| format!("{b:02x}")).collect()

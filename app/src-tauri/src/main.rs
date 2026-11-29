@@ -15,6 +15,7 @@ mod extract;
 mod ftp;
 mod rpc;
 mod phone;
+mod mcp;
 mod grabber;
 mod metalink;
 mod stream;
@@ -81,6 +82,11 @@ fn main() {
         native_host::run();
         return;
     }
+    // Started by an AI assistant as its MCP server.
+    if mcp::is_mcp_launch(&args) {
+        mcp::run();
+        return;
+    }
 
     tauri::Builder::default()
         // Must be first: a second launch (e.g. from the extension) hands its
@@ -144,6 +150,7 @@ fn main() {
             commands::phone_link,
             commands::connect_phone,
             commands::restart_app,
+            commands::ai_setup,
             commands::probe_url,
             commands::probe_media,
             commands::probe_note,

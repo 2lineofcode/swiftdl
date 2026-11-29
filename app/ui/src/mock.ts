@@ -152,6 +152,10 @@ declare global { interface Window { __video?: unknown } }
     phone_link: () => (settings.apiEnabled && settings.apiLan ? phoneReady() : { state: "off", url: null, qr: null }),
     connect_phone: () => { Object.assign(settings, { apiEnabled: true, apiLan: true, apiSecret: settings.apiSecret || "0123456789abcdef0123456789abcdef" }); return phoneReady(); },
     restart_app: () => location.reload(),
+    ai_setup: ({ enable }) => {
+      if (enable) Object.assign(settings, { apiEnabled: true, apiSecret: settings.apiSecret || "0123456789abcdef0123456789abcdef" });
+      return { state: settings.apiEnabled ? "ready" : "off", exe: "C:\\Program Files\\SwiftDL\\swiftdl-app.exe" };
+    },
     pick_folder: () => "C:\\Users\\you\\Desktop",
     open_file: () => {}, open_folder: () => {}, open_url: () => {}, open_extension_folder: () => {},
     extension_dir: () => "C:\\Users\\you\\AppData\\Local\\SwiftDL\\extension",

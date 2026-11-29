@@ -1176,6 +1176,41 @@ async function showPhone() {
   if (!dlg.open) dlg.showModal();
 }
 $("set-phone").onclick = () => showPhone();
+
+// ---------- Connect an AI assistant (MCP) ----------
+// Assistants start SwiftDL's own program with --mcp; it talks to this app
+// through the local API. Shows the line to paste for Claude Code, and the
+// config for Claude Desktop and other MCP apps.
+async function showAi(enable = false) {
+  const dlg = $("dlg-ai"), body = $("ai-body");
+  const a = await invoke("ai_setup", { enable });
+  if (enable) {
+    const s = (state.settings = (await invoke("get_state")).settings);
+    $("set-api").checked = s.apiEnabled;
+    $("set-api-secret").value = s.apiSecret;
+  }
+  if (a.state === "off") {
+    body.innerHTML = `<p>An assistant like Claude can then download links for you ("download this video in 1080p") and tell you how your downloads are going. Downloads run in SwiftDL as usual.</p>
+      <p class="phone-warn">This turns on the Local API on this PC only, with a random secret.</p>
+      <button type="button" class="btn primary" id="ai-on">Turn on</button>`;
+    $("ai-on").onclick = () => showAi(true);
+  } else if (a.state === "restart") {
+    body.innerHTML = `<p>SwiftDL needs to restart once to open the connection. Downloads continue after the restart.</p><button type="button" class="btn primary" id="ai-restart">Restart SwiftDL</button>`;
+    $("ai-restart").onclick = () => invoke("restart_app");
+  } else {
+    const exe = a.exe;
+    const cli = `claude mcp add swiftdl -- "${exe}" --mcp`;
+    const json = JSON.stringify({ mcpServers: { swiftdl: { command: exe, args: ["--mcp"] } } }, null, 2);
+    body.innerHTML = `<h4>Claude Code</h4><div class="code"><pre>${esc(cli)}</pre><button type="button" class="btn sm" data-copy="cli">Copy</button></div>
+      <h4>Claude Desktop and other apps</h4><div class="code"><pre>${esc(json)}</pre><button type="button" class="btn sm" data-copy="json">Copy</button></div>
+      <p class="try">In Claude Desktop, add this in Settings → Developer → Edit Config, then restart it. Then try: "Download the latest Ubuntu ISO with SwiftDL."</p>`;
+    body.querySelectorAll<HTMLElement>("[data-copy]").forEach((b) => (b.onclick = async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy === "cli" ? cli : json); b.textContent = "Copied"; } catch { toast("Couldn't copy: select the text instead"); }
+    }));
+  }
+  if (!dlg.open) dlg.showModal();
+}
+$("set-ai").onclick = () => showAi();
 $("set-browse").onclick = async () => { const d = await call("pick_folder", { start: setDir || null }); if (d) { setDir = d; $("set-dir").textContent = d; } };
 $("set-cancel").onclick = () => { restoreTheme(); $("dlg-settings").close(); };
 async function saveSettings(s: Settings) {

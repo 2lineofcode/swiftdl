@@ -486,6 +486,32 @@ impl DownloadManager {
         self.add_quiet(inc);
     }
 
+    /// A link from an AI assistant (MCP) or a script: started straight away,
+    /// with no window. Videos download at `quality` ("high" = up to 1080p,
+    /// "best" or "audio"); files get their real name from the server first,
+    /// and a fresh link for a stopped download continues it.
+    pub fn add_unattended(self: &Arc<Self>, url: &str, quality: Option<&str>) -> Result<(), String> {
+        let url = url.trim();
+        if !(url.starts_with("http://") || url.starts_with("https://") || url.starts_with("ftp://") || url.starts_with("magnet:")) {
+            return Err("Only http, https, ftp and magnet links".into());
+        }
+        let inc = Incoming { url: url.to_string(), filename: None, referrer: None, cookies: None, user_agent: None, qualities: None, pick: None };
+        let quality = match quality.unwrap_or("high") {
+            q @ ("high" | "best" | "audio") => q.to_string(),
+            other => return Err(format!("Unknown quality \"{other}\": use high, best or audio")),
+        };
+        if crate::torrent::is_torrent(url, None) {
+            // A torrent's files are chosen in its window.
+            self.new_download_window(inc);
+        } else if crate::media::is_media_url(url) {
+            self.prepare(&inc);
+            self.add_video_quietly(inc, quality);
+        } else {
+            self.add_quiet(inc);
+        }
+        Ok(())
+    }
+
     /// Links pasted in bulk (a list, or a pattern like `file[01-50].zip`):
     /// each is probed for its name and started, without a window per file.
     pub fn add_links(self: &Arc<Self>, text: &str) -> usize {

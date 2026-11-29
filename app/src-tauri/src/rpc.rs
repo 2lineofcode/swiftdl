@@ -23,12 +23,20 @@ pub trait Backend: Send + Sync {
     fn remove(&self, id: u64);
     /// A download handed over by the browser extension, which then gets the
     /// same "New download" window as one that came through native messaging.
+    /// A link to start at once, without a window (AI assistants, scripts).
+    fn add_unattended(&self, _url: &str, _quality: Option<&str>) -> Result<(), String> {
+        Err("not supported".into())
+    }
     fn hand_over(&self, _download: Value) -> Result<(), String> {
         Err("not supported".into())
     }
 }
 
 impl Backend for Arc<DownloadManager> {
+    fn add_unattended(&self, url: &str, quality: Option<&str>) -> Result<(), String> {
+        DownloadManager::add_unattended(self, url, quality)
+    }
+
     fn hand_over(&self, download: Value) -> Result<(), String> {
         let inc: crate::manager::Incoming = serde_json::from_value(download).map_err(|e| format!("bad download: {e}"))?;
         if !(inc.url.starts_with("http://") || inc.url.starts_with("https://")) {
@@ -79,11 +87,11 @@ impl Backend for Arc<DownloadManager> {
     }
 }
 
-const METHODS: [&str; 21] = [
+const METHODS: [&str; 22] = [
     "aria2.addUri", "aria2.remove", "aria2.forceRemove", "aria2.pause", "aria2.pauseAll", "aria2.forcePause", "aria2.forcePauseAll",
     "aria2.unpause", "aria2.unpauseAll", "aria2.tellStatus", "aria2.tellActive", "aria2.tellWaiting", "aria2.tellStopped",
     "aria2.getGlobalStat", "aria2.getVersion", "aria2.getGlobalOption", "aria2.getOption", "aria2.changeGlobalOption",
-    "aria2.removeDownloadResult", "swiftdl.download", "system.multicall",
+    "aria2.removeDownloadResult", "swiftdl.download", "swiftdl.add", "system.multicall",
 ];
 
 fn gid(id: u64) -> String {
@@ -213,6 +221,13 @@ fn call(method: &str, params: &[Value], be: &dyn Backend, secret: &str) -> Resul
             json!("OK")
         }
         // The browser extension's way in when native messaging isn't available.
+        // [url, {quality}]: start a link straight away, videos included.
+        "swiftdl.add" => {
+            let url = params.first().and_then(Value::as_str).ok_or((1, "No address given".to_string()))?;
+            let quality = params.get(1).and_then(|o| o.get("quality")).and_then(Value::as_str);
+            be.add_unattended(url, quality).map_err(|e| (1, e))?;
+            json!("OK")
+        }
         "swiftdl.download" => {
             be.hand_over(params.first().cloned().unwrap_or(Value::Null)).map_err(|e| (1, e))?;
             json!("OK")
