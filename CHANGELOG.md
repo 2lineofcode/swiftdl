@@ -6,6 +6,15 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.2] - 2026-11-29
+
+### Fixed
+- **The update banner's buttons didn't respond when the download list was
+  empty** (#20). The empty-list message covered them.
+- **Taskbar progress showed only on the main window** (#28). Each download's
+  own window now shows that download's progress on its taskbar button too, so
+  it's there when the main window is closed to the tray.
+
 ## [0.5.1] - 2026-11-26
 
 ### Added
