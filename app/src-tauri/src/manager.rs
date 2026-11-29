@@ -463,6 +463,21 @@ impl DownloadManager {
 
     pub fn incoming(self: &Arc<Self>, inc: Incoming) {
         self.prepare(&inc);
+        // A new address for a paused or failed download (its link expired and
+        // was clicked again on the page): that download continues instead.
+        if !crate::media::is_media_url(&inc.url) && !crate::torrent::is_torrent(&inc.url, inc.filename.as_deref()) && self.has_stopped_files() {
+            let this = self.clone();
+            tauri::async_runtime::spawn(async move {
+                if !this.continue_with(&inc).await {
+                    this.incoming_as_new(inc);
+                }
+            });
+            return;
+        }
+        self.incoming_as_new(inc);
+    }
+
+    fn incoming_as_new(self: &Arc<Self>, inc: Incoming) {
         // Video sites always ask: there's a quality to choose.
         if self.settings().ask_before_download || crate::media::is_media_url(&inc.url) || crate::torrent::is_torrent(&inc.url, inc.filename.as_deref()) {
             self.new_download_window(inc);
@@ -490,6 +505,9 @@ impl DownloadManager {
     fn add_quiet(self: &Arc<Self>, inc: Incoming) {
         let this = self.clone();
         tauri::async_runtime::spawn(async move {
+            if this.has_stopped_files() && this.continue_with(&inc).await {
+                return;
+            }
             let headers = inc.headers();
             let probed = swiftdl_engine::probe(&this.client, &inc.url, &to_header_map(&headers)).await.ok().map(|r| r.filename);
             let filename = inc.suggested_name().or(probed).unwrap_or_else(|| "download.bin".into());
@@ -781,7 +799,8 @@ impl DownloadManager {
                         Ok(Outcome::Paused) => item.status = Status::Paused,
                         Err(e) => {
                             item.status = Status::Error;
-                            item.error = Some(format!("{e:#}"));
+                            let plain = item.format.is_none() && item.torrent_files.is_none();
+                            item.error = Some(explain_error(&format!("{e:#}"), plain && item.downloaded > 0));
                             crate::log::line(&format!("download {} failed ({}): {e:#}", item.filename, item.url));
                         }
                     }
@@ -847,6 +866,59 @@ impl DownloadManager {
             Ok(Ok(got)) => Err(anyhow::anyhow!("The file's SHA-256 doesn't match. Expected {}, got {got}. It may be corrupted or not the file you meant.", want.trim())),
             _ => Err(anyhow::anyhow!("The file finished, but couldn't be read to check it.")),
         }
+    }
+
+    /// Paused or failed plain-file downloads that could take a new address.
+    fn stopped_files(&self) -> Vec<(u64, PathBuf, String)> {
+        let g = self.inner.lock().unwrap();
+        g.items
+            .iter()
+            .filter(|i| matches!(i.status, Status::Paused | Status::Error) && i.format.is_none() && i.torrent_files.is_none() && i.size.is_some())
+            .map(|i| (i.id, i.path.clone(), i.filename.clone()))
+            .collect()
+    }
+
+    fn has_stopped_files(&self) -> bool {
+        !self.stopped_files().is_empty()
+    }
+
+    /// Automatic link refresh: if `inc` is a new address for a paused or
+    /// failed download (a link that expired, clicked again on the page), that
+    /// download takes the new address and the browser's fresh cookies, and
+    /// continues where it stopped. It must be the same file: the same size and
+    /// server validators (ETag, Last-Modified), or with no validators to go
+    /// on, also the same name. Anything else is a new download (false).
+    async fn continue_with(self: &Arc<Self>, inc: &Incoming) -> bool {
+        let stopped = self.stopped_files();
+        if stopped.is_empty() {
+            return false;
+        }
+        let headers = inc.headers();
+        let header_map = to_header_map(&headers);
+        let probe = swiftdl_engine::probe(&self.client, &inc.url, &header_map);
+        let Ok(Ok(remote)) = tokio::time::timeout(Duration::from_secs(10), probe).await else { return false };
+        let names: Vec<String> = [Some(remote.filename.clone()), inc.suggested_name()].into_iter().flatten().map(|n| plain_name(&n)).collect();
+        let Some((id, name)) = stopped.into_iter().find_map(|(id, path, filename)| match swiftdl_engine::saved_match(&path, &remote) {
+            Some(true) => Some((id, filename)),
+            Some(false) if names.contains(&plain_name(&filename)) => Some((id, filename)),
+            _ => None,
+        }) else {
+            return false;
+        };
+        if !headers.is_empty() {
+            let mut g = self.inner.lock().unwrap();
+            if let Some(item) = g.items.iter_mut().find(|i| i.id == id) {
+                item.headers = headers;
+            }
+        }
+        if let Err(e) = self.set_url(id, &inc.url) {
+            crate::log::line(&format!("could not continue {name} with its new link: {e}"));
+            return false;
+        }
+        crate::log::line(&format!("continued {name} with a new link"));
+        use tauri_plugin_notification::NotificationExt;
+        let _ = self.app.notification().builder().title("Continuing with the new link").body(format!("{name} picks up where it stopped.")).show();
+        true
     }
 
     /// Replaces a stopped download's address (an expired link, refreshed) and
@@ -1082,6 +1154,33 @@ pub fn to_header_map(headers: &[(String, String)]) -> HeaderMap {
     map
 }
 
+/// A failure in plain words. A started file whose server now refuses it
+/// (401, 403, 410) almost always has a link that expired, and the fix is
+/// clicking it on the site again, which continues it (`continue_with`).
+fn explain_error(msg: &str, resumable_progress: bool) -> String {
+    let refused = ["401", "403", "410"].iter().any(|code| msg.contains(&format!("returned {code}")) || msg.contains(&format!("got {code}")));
+    if refused && resumable_progress {
+        format!("The link expired. Click the download on the website again and SwiftDL continues from here. ({msg})")
+    } else {
+        msg.to_string()
+    }
+}
+
+/// A file name to compare by: lowercase, without the " (2)" that a name
+/// already taken in the folder gets.
+fn plain_name(name: &str) -> String {
+    let name = name.trim().to_lowercase();
+    let (stem, ext) = match name.rfind('.') {
+        Some(dot) if dot > 0 => name.split_at(dot),
+        _ => (name.as_str(), ""),
+    };
+    let stem = match stem.strip_suffix(')').and_then(|s| s.rsplit_once(" (")) {
+        Some((base, n)) if !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()) => base,
+        _ => stem,
+    };
+    format!("{stem}{ext}")
+}
+
 fn remove_temp_files(path: &Path) {
     crate::media::cleanup(path);
     let _ = std::fs::remove_file(swiftdl_engine::part_path(path));
@@ -1183,5 +1282,28 @@ mod video_default_tests {
         assert_eq!(clean_name("a/b: c*d?"), "a b c d");
         assert_eq!(clean_name("Version 2.0"), "Version 2.0", "a long tail after the dot isn't an extension");
         assert_eq!(clean_name("  "), "video");
+    }
+}
+
+#[cfg(test)]
+mod link_refresh_tests {
+    #[test]
+    fn compares_names_without_the_taken_name_number() {
+        let p = super::plain_name;
+        assert_eq!(p("Win11_25H2.iso"), p("win11_25h2 (1).iso"));
+        assert_eq!(p("report (2).pdf"), "report.pdf");
+        // A year in brackets reads like a number too; that only loosens the
+        // name check, and the size must still match.
+        assert_eq!(p("Album (2024).zip"), "album.zip");
+        assert_ne!(p("a.zip"), p("b.zip"));
+        assert_eq!(p("noext (3)"), "noext");
+    }
+
+    #[test]
+    fn explains_an_expired_link() {
+        let e = super::explain_error("server returned 403 Forbidden", true);
+        assert!(e.starts_with("The link expired."), "{e}");
+        assert_eq!(super::explain_error("server returned 403 Forbidden", false), "server returned 403 Forbidden", "nothing saved yet: nothing to continue");
+        assert_eq!(super::explain_error("server returned 404 Not Found", true), "server returned 404 Not Found");
     }
 }

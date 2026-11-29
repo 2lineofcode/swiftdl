@@ -153,6 +153,7 @@ SwiftDL checks the file before downloading: its real name, size, type and whethe
 - **Proxies,** including SOCKS5, or your system's proxy settings.
 - **Send downloads out through one network adapter,** so if your VPN drops, downloads stop instead of leaking.
 - **Watch the clipboard** for links, if you turn it on.
+- **Expired links pick up where they stopped.** When a download's link expires, click it on the website again: SwiftDL checks it's the same file and continues, instead of starting over.
 
 **Everyday**
 

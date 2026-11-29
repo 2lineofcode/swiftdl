@@ -7,6 +7,13 @@ uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Expired links continue automatically.** When a paused or failed download's
+  link has expired, clicking the download on the website again continues it
+  from where it stopped, with the new link and the browser's fresh cookies,
+  instead of starting a new download. It only does this when the new link is
+  the same file: the same size and server version (ETag or Last-Modified), or,
+  without those, also the same name. A download that fails because its link
+  expired now says so, and says what to do.
 - **Edit the categories** (#30): Settings → General → Categories sets each
   category's folder (a name inside the download folder, a full path anywhere,
   or empty for the download folder itself) and its file types. Typing a file
