@@ -6,6 +6,11 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-11-30
+
+### Fixed
+- The app froze on every "Start download" in 0.6.0, on all systems (#32).
+
 ## [0.6.0] - 2026-11-29
 
 ### Added
