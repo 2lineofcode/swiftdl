@@ -6,6 +6,11 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- With "Ask where to save each file" on, Chrome, Edge, Brave and other
+  Chromium browsers showed their Save As box next to SwiftDL's window. The
+  extension now takes the download before the browser shows that box.
+
 ## [0.6.1] - 2026-11-30
 
 ### Fixed
