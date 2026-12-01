@@ -139,7 +139,7 @@ jobs:
           # The Firefox add-on: the same files with Firefox's manifest
           # (keep in step with app/src-tauri/build.rs).
           cp -r extension firefox
-          jq 'del(.key) | .background = {scripts: ["background.js"]}
+          jq 'del(.key) | .background = {scripts: ["background.js"]} | .permissions += ["webRequestBlocking"]
               | .browser_specific_settings = {gecko: {id: "swiftdl@harshhh.me", strict_min_version: "140.0",
                   data_collection_permissions: {required: ["none"]}}}' \
             extension/manifest.json > firefox/manifest.json

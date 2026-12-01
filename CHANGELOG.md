@@ -10,6 +10,9 @@ uses [Semantic Versioning](https://semver.org/).
 - With "Ask where to save each file" on, Chrome, Edge, Brave and other
   Chromium browsers showed their Save As box next to SwiftDL's window. The
   extension now takes the download before the browser shows that box.
+- Firefox, set to ask where to save files, showed its save box too. The
+  add-on now stops a file's response as it arrives and hands it to SwiftDL,
+  so the box never opens and the page you were on stays put.
 
 ## [0.6.1] - 2026-11-30
 
