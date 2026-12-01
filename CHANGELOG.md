@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-01
+
 ### Fixed
 - With "Ask where to save each file" on, Chrome, Edge, Brave and other
   Chromium browsers showed their Save As box next to SwiftDL's window. The
