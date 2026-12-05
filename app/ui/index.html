@@ -107,8 +107,9 @@
         <span class="grow"></span>
         <button type="button" class="sq-btn" id="grab-x" title="Close (Esc)"><i data-icon="x"></i></button>
       </div>
-      <input id="grab-url" class="comp-url" type="url" placeholder="Paste a page address…" autocomplete="off" spellcheck="false">
-      <div class="comp-state" id="grab-state"></div>
+      <input id="grab-url" class="comp-url" type="url" aria-label="Page address" placeholder="Paste a page address…" autocomplete="off" spellcheck="false">
+      <div class="comp-state" id="grab-state" role="status" aria-live="polite"></div>
+      <input id="grab-filter" class="grab-filter" type="search" placeholder="Filter by name or address…" aria-label="Filter found links" autocomplete="off">
       <div class="chips" id="grab-chips"></div>
       <div class="grab-list" id="grab-list"></div>
       <div class="comp-foot">
@@ -189,8 +190,9 @@
         <section data-panel="speed" hidden>
           <h2>Speed</h2>
           <div class="set-group">
-            <div class="set-row"><div class="sr-text"><b>Connections per download</b><span>More connections are faster on servers that limit each one</span></div><div class="stepper" data-for="set-conns"><button type="button" data-d="-1">−</button><input id="set-conns" type="number" min="1" max="32"><button type="button" data-d="1">+</button></div></div>
-            <div class="set-row"><div class="sr-text"><b>Simultaneous downloads</b><span>Others wait in the queue</span></div><div class="stepper" data-for="set-concurrent"><button type="button" data-d="-1">−</button><input id="set-concurrent" type="number" min="1" max="10"><button type="button" data-d="1">+</button></div></div>
+            <div class="set-row"><div class="sr-text"><b>Connections per download</b><span>More connections are faster on servers that limit each one</span></div><div class="stepper" data-for="set-conns"><button type="button" data-d="-1" aria-label="Decrease connections per download">−</button><input id="set-conns" type="number" min="1" max="32" aria-label="Connections per download"><button type="button" data-d="1" aria-label="Increase connections per download">+</button></div></div>
+            <div class="set-row"><div class="sr-text"><b>Simultaneous downloads</b><span>Others wait in the queue</span></div><div class="stepper" data-for="set-concurrent"><button type="button" data-d="-1" aria-label="Decrease simultaneous downloads">−</button><input id="set-concurrent" type="number" min="1" max="10" aria-label="Simultaneous downloads"><button type="button" data-d="1" aria-label="Increase simultaneous downloads">+</button></div></div>
+            <div class="set-row col"><div class="sr-text"><b>Named queues</b><span>One per line as name = limit, for example Large files = 1. The overall simultaneous-download limit still applies. Removed queues move their downloads to Default.</span></div><textarea id="set-queues" class="queue-editor" rows="3" aria-label="Named queues and limits" placeholder="Large files = 1"></textarea></div>
           </div>
           <div class="set-group">
             <div class="set-row col"><div class="sr-text"><b>Speed limit</b><span>Shared across all downloads</span></div>
@@ -225,7 +227,9 @@
             <div class="set-row col"><div class="sr-text"><b>When all downloads finish</b><span>Happens once, then goes back to doing nothing</span></div>
               <div class="seg" id="set-whendone"><button type="button" data-v="nothing">Nothing</button><button type="button" data-v="close">Quit SwiftDL</button><button type="button" data-v="sleep">Sleep</button><button type="button" data-v="shutdown">Shut down</button></div></div>
             <div class="set-row"><div class="sr-text"><b>Start the queue at</b><span id="set-startat-hint">Downloads wait until this time, once</span></div>
-              <span class="custom"><input id="set-startat" type="time"> <button type="button" class="btn sm" id="set-startat-clear">Clear</button></span></div>
+              <span class="custom"><input id="set-startat" type="time" aria-label="Start queue at"> <button type="button" class="btn sm" id="set-startat-clear">Clear</button></span></div>
+            <div class="set-row col"><div class="sr-text"><b>Daily download window</b><span>Queued downloads start only between these times. Running downloads continue after the window ends. Leave both empty for anytime.</span></div>
+              <span class="custom"><input id="set-daily-start" type="time" aria-label="Daily window start"> to <input id="set-daily-end" type="time" aria-label="Daily window end"></span></div>
           </div>
         </section>
         <section data-panel="browser" hidden>
@@ -245,6 +249,7 @@
           </div>
         </section>
         <div class="set-foot">
+          <span class="set-err" id="set-err" role="alert" aria-live="polite"></span>
           <button type="button" class="btn" id="set-cancel">Cancel</button>
           <button type="submit" class="btn primary">Save</button>
         </div>

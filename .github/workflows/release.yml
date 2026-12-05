@@ -145,3 +145,20 @@ jobs:
             extension/manifest.json > firefox/manifest.json
           (cd firefox && zip -r ../swiftdl-firefox.xpi .)
           gh release upload "$TAG" swiftdl-extension.zip swiftdl-firefox.xpi --clobber
+
+  checksums:
+    needs: [create-release, app, extension]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish SHA-256 checksums for release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p release-assets
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir release-assets --skip-existing
+          rm -f release-assets/SHA256SUMS.txt
+          test -f release-assets/swiftdl-extension.zip
+          test -f release-assets/swiftdl-firefox.xpi
+          ls release-assets/SwiftDL_* >/dev/null 2>&1
+          (cd release-assets && LC_ALL=C sha256sum -- * > ../SHA256SUMS.txt)
+          gh release upload "$TAG" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber

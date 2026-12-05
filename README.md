@@ -69,6 +69,13 @@ Then add the [browser extension](#browser-extension) so SwiftDL can catch your d
 > [!NOTE]
 > The official source for SwiftDL is [github.com/harshsinghsv/swiftdl](https://github.com/harshsinghsv/swiftdl). Download installers only from its [Releases page](https://github.com/harshsinghsv/swiftdl/releases).
 
+Starting with v0.6.5, a `SHA256SUMS.txt` file is included for checking its downloads. On
+Windows, run `Get-FileHash .\SwiftDL_x.y.z_x64-setup.exe -Algorithm SHA256`
+in PowerShell and compare the hash with the entry for that installer. On macOS,
+run `shasum -a 256 <filename>` (or `sha256sum <filename>` on Linux) and compare it with the same file.
+A matching checksum checks for accidental changes; it does not by itself prove
+who published the file, so get both files from the official release.
+
 ## Features
 
 <table>
@@ -143,8 +150,8 @@ SwiftDL checks the file before downloading: its real name, size, type and whethe
 
 **Control**
 
-- **Queue and speed limit.** Choose how many downloads run at once, move one to the front, and cap total bandwidth.
-- **Schedule.** Hold the queue until a set time, then quit, sleep or shut down when everything is done.
+- **Queues and speed limit.** Choose how many downloads run at once, move one to the front, and cap total bandwidth. In Settings → Speed, define named queues as `name = limit`, one per line; select a waiting or paused download and choose its queue in Details. The overall concurrency limit still applies.
+- **Schedule.** Hold the queue until a set time, or set a daily window when queued downloads may start. Downloads already running continue when the window closes. Quit, sleep or shut down when everything is done, if you choose.
 - **Select several downloads** and pause, resume or remove them together.
 - **Command palette.** Press <kbd>Ctrl</kbd> <kbd>K</kbd> to find a download or run any action.
 - **Works with AI assistants.** SwiftDL is an MCP server: ask Claude to download a link or check on your downloads.
